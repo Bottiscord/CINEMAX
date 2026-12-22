@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CINEMAX | Discover Movies</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#090b10;color:white;font-family:Arial,sans-serif}
+header{height:75px;padding:0 6%;display:flex;align-items:center;
+justify-content:space-between;background:#10131b;position:sticky;top:0;z-index:5}
+.logo{font-size:25px;font-weight:900;color:#e7b64b;letter-spacing:2px}
+nav{display:flex;gap:22px}
+nav a{color:#aaa;text-decoration:none;font-size:14px}
+nav a:hover{color:#e7b64b}
+.search{background:#1a1e29;border:1px solid #303544;padding:12px 17px;
+border-radius:25px;color:white;width:230px;outline:none}
+.hero{padding:90px 7%;background:linear-gradient(90deg,#090b10 10%,#090b10aa),
+url('https://image.tmdb.org/t/p/original/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg') center/cover;
+min-height:390px;display:flex;align-items:center}
+.hero h1{font-size:52px;margin:12px 0}
+.hero p{color:#bbb;max-width:480px;line-height:1.7}
+.gold{color:#e7b64b}
+.btn{background:#e7b64b;border:0;padding:13px 23px;border-radius:7px;
+font-weight:bold;cursor:pointer;margin-top:20px}
+.section{padding:35px 6%}
+.section h2{font-size:23px;margin-bottom:22px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:25px}
+.filter{background:#1a1e29;border:1px solid #303544;color:white;
+padding:9px 16px;border-radius:20px;cursor:pointer}
+.filter.active{background:#e7b64b;color:#111}
+.movies{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:23px}
+.movie{cursor:pointer;transition:.2s}
+.movie:hover{transform:translateY(-5px)}
+.movie img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:9px}
+.movie h3{font-size:14px;margin-top:10px}
+.movie p{font-size:12px;color:#999;margin-top:5px}
+.modal{display:none;position:fixed;inset:0;background:#000d;z-index:10;
+align-items:center;justify-content:center;padding:20px}
+.modal-content{background:#171b25;padding:25px;border-radius:13px;
+max-width:450px;width:100%;max-height:85vh;overflow:auto}
+.modal-content img{width:110px;border-radius:7px;float:left;margin:0 18px 15px 0}
+.close{float:right;cursor:pointer;font-size:23px}
+select{background:#252b38;color:white;padding:12px;border:0;border-radius:6px;width:100%;margin-top:12px}
+footer{text-align:center;padding:35px;color:#777;border-top:1px solid #202431}
+@media(max-width:650px){nav{display:none}.search{width:145px}.hero h1{font-size:36px}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">CINEMAX<span class="gold">.</span></div>
+<nav><a href="#">Home</a><a href="#movies">Movies</a><a href="#movies">Discover</a></nav>
+<input class="search" id="search" placeholder="Search movies..." oninput="searchMovies()">
+</header>
+
+<section class="hero">
+<div>
+<span class="gold">YOUR CINEMA. YOUR WORLD.</span>
+<h1>Movies without<br>limits.</h1>
+<p>Discover films from around the world. Explore movie information, find legal viewing options and discover subtitles in your favourite language.</p>
+<button class="btn" onclick="document.getElementById('movies').scrollIntoView()">Explore Movies →</button>
+</div>
+</section>
+
+<section class="section" id="movies">
+<h2>Discover Movies</h2>
+<div class="filters">
+<button class="filter active" onclick="setCategory('all',this)">All</button>
+<button class="filter" onclick="setCategory('28',this)">Action</button>
+<button class="filter" onclick="setCategory('35',this)">Comedy</button>
+<button class="filter" onclick="setCategory('27',this)">Horror</button>
+<button class="filter" onclick="setCategory('10749',this)">Romance</button>
+<button class="filter" onclick="setCategory('878',this)">Sci-Fi</button>
+</div>
+<div class="movies" id="movieGrid">Loading movies...</div>
+</section>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+<div class="modal-content">
+<span class="close" onclick="closeModal()">×</span>
+<div id="details"></div>
+</div>
+</div>
+
+<footer>
+<div class="logo">CINEMAX.</div>
+<p style="margin-top:12px">Discover. Explore. Enjoy.</p>
+<p style="margin-top:8px;font-size:11px">Movies and downloads are subject to availability and copyright permissions.</p>
+</footer>
+
+<script>
+const API='https://api.themoviedb.org/3';
+const IMG='https://image.tmdb.org/t/p/w500';
+let movies=[],category='all',query='';
+
+async function loadMovies(){
+try{
+let url=query
+?`${API}/search/movie?query=${encodeURIComponent(query)}`
+:category==='all'
+?`${API}/trending/movie/week`
+:`${API}/discover/movie?with_genres=${category}`;
+let r=await fetch(url);
+let d=await r.json();
+movies=d.results||[];
+render();
+}catch(e){
+document.getElementById('movieGrid').innerHTML='Unable to load movies. Check your connection.';
+}
+}
+
+function render(){
+let grid=document.getElementById('movieGrid');
+grid.innerHTML=movies.map(m=>`
+<div class="movie" onclick="openMovie(${m.id})">
+<img src="${m.poster_path?IMG+m.poster_path:''}" alt="${m.title}" loading="lazy">
+<h3>${m.title||m.name}</h3>
+<p>${(m.release_date||'').slice(0,4)} · ★ ${m.vote_average?.toFixed(1)||'N/A'}</p>
+</div>`).join('')||'No movies found.';
+}
+
+function searchMovies(){
+query=document.getElementById('search').value.trim();
+loadMovies();
+}
+
+function setCategory(c,btn){
+category=c;query='';
+document.getElementById('search').value='';
+document.querySelectorAll('.filter').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+loadMovies();
+}
+
+async function openMovie(id){
+let r=await fetch(`${API}/movie/${id}`);
+let m=await r.json();
+document.getElementById('details').innerHTML=`
+<img src="${m.poster_path?IMG+m.poster_path:''}">
+<h2>${m.title}</h2>
+<p style="color:#aaa;margin:10px 0">${m.release_date||''} · ★ ${m.vote_average?.toFixed(1)||'N/A'}</p>
+<p style="line-height:1.6;clear:both">${m.overview||'No description available.'}</p>
+<h3 style="margin-top:20px">Subtitle language</h3>
+<select id="language">
+<option value="en">English</option>
+<option value="es">Spanish</option>
+<option value="fr">French</option>
+</select>
+<button class="btn" onclick="findSubtitles(${id})">Find Subtitles</button>
+<div id="subtitleResult"></div>
+<p style="margin-top:15px;color:#aaa;font-size:12px">Viewing and download availability depends on the legal providers in your region.</p>
+`;
+document.getElementById('modal').style.display='flex';
+}
+
+function closeModal(){document.getElementById('modal').style.display='none'}
+
+async function findSubtitles(id){
+let lang=document.getElementById('language').value;
+let box=document.getElementById('subtitleResult');
+box.innerHTML=`<p style="margin-top:15px">Searching subtitle sources...</p>`;
+let languages={en:'English',es:'Spanish',fr:'French'};
+box.innerHTML=`
+<p style="margin-top:15px">Selected: ${languages[lang]}</p>
+<a style="display:inline-block;margin-top:12px;color:#e7b64b"
+href="https://www.opensubtitles.com/en/search-movies" target="_blank">
+Find available subtitles on OpenSubtitles →
+</a>`;
+}
+
+loadMovies();
+</script>
+</body>
+</html>
